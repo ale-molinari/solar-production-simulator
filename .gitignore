@@ -1,0 +1,16 @@
+# Ambienti Python e Cache
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Node e Angular
+node_modules/
+dist/
+.angular/
+
+# IDE e file di sistema
+.vscode/
+.idea/
+.DS_Store

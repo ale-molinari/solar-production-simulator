@@ -1,0 +1,26 @@
+<h1>Simulatore Produttività Impianto Fotovoltaico per Comune</h1>
+<div>
+  <label for="input-potenza">Potenza (kWp): </label> 
+  <input type="number" [(ngModel)]="potenza">
+  <br><br>
+  <label for="input-comune">Comune: </label>
+  <input type="text" [(ngModel)]="comune">
+  <br><br>
+  <button (click)="calcolaProduzione()">Calcola</button>
+</div>
+@if(risultato) {
+<div id="sezione-stampa" style="margin-top: 30px; border: 1px solid black; padding: 20px">
+  <h2>Report di Produzione</h2>
+  <p>Comune: {{ risultato.input.comune }}</p>
+  <p>Potenza: {{ risultato.input.potenza }} </p>
+  <h3>Produzione: {{ risultato.risultato.produzione_annuale_kwp }} kWh/anno</h3>
+  <p><small>{{ risultato.risultato.messaggio }} </small></p>
+</div>
+<br>
+<button (click)="scaricaPDF()">Scarica in PDF</button>
+}
+@if (errore) {
+  <div style="color:red; margin-top: 20px">
+  Errore: {{errore}}
+  </div>
+}
