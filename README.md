@@ -1,30 +1,48 @@
-# Prova Tecnica SunPark - Simulatore Fotovoltaico
+# Solar Production Simulator
 
-Questo è il mio progetto per la prova tecnica di SunPark. L'obiettivo era realizzare un prototipo per calcolare la produzione energetica di un impianto residenziale.
+## 1. Descrizione del Progetto
 
-## Come è stato sviluppato
-Ho diviso il progetto in due parti principali:
-- **Backend (Python / FastAPI)**: Si occupa di leggere il file Excel all'avvio (caricandolo in un dizionario per rendere le ricerche veloci) e di fare il calcolo matematico. Ho scelto FastAPI perché è moderno, tipizzato e genera automaticamente la documentazione dell'API.
-- **Frontend (Angular)**: Un'interfaccia utente essenziale e pulita che comunica con il backend, mostra il risultato e permette di scaricarlo in formato PDF usando le librerie `html2canvas` e `jspdf`.
+Il presente applicativo implementa un prototipo software finalizzato alla stima della produzione energetica di impianti fotovoltaici residenziali. Il sistema elabora i dati di irraggiamento solare in base alla localizzazione geografica e alle specifiche tecniche dei moduli, esponendo i risultati sia tramite un'interfaccia web (UI) sia attraverso un'interfaccia programmatica (REST API).
 
-## Come avviare il progetto (Docker)
-Ho configurato il progetto in modo che sia avviabile senza dover installare dipendenze o librerie sul computer.
+## 2. Architettura e Stack Tecnologico
 
-Assicurati di avere Docker installato e in esecuzione. Apri il terminale all'interno di questa cartella principale e digita:
+L'applicativo è strutturato secondo un'architettura a servizi separati, containerizzati tramite Docker per garantire la massima portabilità e isolamento dell'ambiente.
+
+- **Backend (Python / FastAPI):** Gestisce la logica di calcolo e l'esposizione dei dati. L'utilizzo di FastAPI permette la validazione automatica degli input e la generazione della documentazione OpenAPI.
+- **Data Management (Pandas):** All'avvio del servizio (bootstrap), il sistema esegue l'ingestione di un dataset storico relativo all'irraggiamento di 242 comuni italiani. I dati vengono mappati in memoria per garantire ricerche con complessità computazionale O(1).
+- **Frontend (Angular):** Interfaccia utente reattiva per l'immissione dei parametri di simulazione e la visualizzazione dei report.
+- **Reporting:** Generazione di documentazione tecnica in formato PDF tramite l'integrazione di librerie per la renderizzazione lato client.
+
+## 3. Requisiti e Deployment
+
+Il sistema è configurato per l'esecuzione in ambienti containerizzati. L'unico requisito software è la presenza del motore **Docker**.
+
+### Procedura di avvio
+
+Per inizializzare l'intero stack (Backend e Frontend), eseguire il seguente comando dalla root del progetto:
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
-*(Nota: il primo avvio potrebbe richiedere un minutino perché deve scaricare le immagini di Node e Python)*.
 
-## Come testare l'applicativo
+## 4. Modalità di Accesso e Test
 
-Una volta che il terminale ha finito le operazioni e i due server sono accesi, puoi usare l'applicativo in due modi:
+### Interfaccia Utente
 
-1. **Interfaccia Utente (Per l'utente finale)**
-   Apri il browser all'indirizzo: `http://localhost:4200`
-   Qui puoi testare il simulatore inserendo i dati e provando a scaricare il report in PDF.
+Il servizio frontend è esposto sulla porta standard HTTP http://localhost una volta avviati i container.
 
-2. **Interfaccia API (Per sistemi terzi)**
-   Apri il browser all'indirizzo: `http://localhost:8000/docs`
-   Troverai l'interfaccia Swagger UI generata in automatico. Da qui puoi vedere l'endpoint `/api/sunpark`, capirne la struttura (parametri richiesti e risposte in JSON) e fare chiamate di test cliccando su "Try it out".
+### Documentazione API (Swagger)
+
+Il backend integra nativamente la documentazione delle interfacce. È possibile consultare gli endpoint disponibili, gli schemi di richiesta (JSON) e i codici di risposta al seguente indirizzo: http://localhost:8000/docs
+
+## 5. Algoritmo di Calcolo
+
+La stima della produzione annuale (E) segue la metodologia standard di settore:
+
+E = P _ GHI _ PR
+
+dove:
+
+- P: Potenza nomminale dell'impianto (kWp).
+- GHI: Irraggiamento Globale Orizzontale annuale specifico per la località selezionata (estratto dal dataset integrato).
+- PR (Performance Ratio): Coefficiente di efficienza del sistema, impostato cautelativamente a 0.85 per includere le perdite di sistema.

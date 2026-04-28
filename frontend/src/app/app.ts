@@ -1,67 +1,88 @@
-import { Component, ChangeDetectorRef } from '@angular/core'
-import { CommonModule } from '@angular/common'
-import { FormsModule } from '@angular/forms'
-import { HttpClient } from '@angular/common/http'
-import jsPDF from 'jspdf'
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { form, FormField, min, required } from '@angular/forms/signals';
+import { jsPDF } from 'jspdf';
+import { catchError, finalize } from 'rxjs';
+import { MasterService } from './service/master';
+
+interface IFormData {
+  potenza: number;
+  comune: string;
+}
 
 @Component({
   selector : 'app-root',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormField],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
+export class App {
+  private readonly service = inject(MasterService);
+  private readonly destryRef = inject(DestroyRef);
 
-export class App{
-  potenza: number | null = null;
-  comune: string = '';
-  risultato: any = null;
-  errore: string = '';
-  
-  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
+  protected readonly loading = signal<boolean>(false);
+  protected readonly risultato = signal<any>(undefined);
+  protected readonly errore = signal<string | undefined>(undefined);
 
-calcolaProduzione() {
-  console.log("Bottone cliccato! Potenza:", this.potenza, "Comune:", this.comune);
-  this.errore = '';
-  this.risultato = null;
-  if(!this.potenza || !this.comune) {
-    this.errore = 'Per favore, inserisci sia la potenza che il comune.';
-    console.log("Errore validazione:", this.errore);
-    return;
+  private readonly data = signal<IFormData>({ potenza: 0, comune: '' });
+  protected readonly formData = form<IFormData>(this.data, schema => {
+    required(schema.potenza, { message: 'La potenza deve essere maggiore di 0.' });
+    required(schema.comune, { message: 'Inserisci un comune valido.' });
+    min(schema.potenza, 1, { message: 'La potenza deve essere maggiore di 0 kWp.' });
+  });
+
+  protected readonly erroriValidazione = computed(() =>
+    this.formData().errorSummary().map(e => e.message).filter(m => !!m)
+  );
+
+  constructor() {
+    effect(() => {
+      this.formData().value();
+      this.errore.set(undefined);
+    });
   }
 
-const url = `http://localhost:8000/api/sunpark?potenza=${this.potenza}&comune=${this.comune}`;
-console.log("Faccio la chiamata a URL:", url);
+  protected calcolaProduzione() {
+    this.risultato.set(undefined);
+    const { value, invalid } = this.formData();
+    
+    if(invalid()) {
+      this.errore.set('Per favore, inserisci sia la potenza che il comune.');
+      return;
+    } else {
+      this.errore.set(undefined);
+    }
 
-this.http.get(url).subscribe({
-  next: (dati) =>{
-    console.log("Risposta ricevuta dal backend:", dati);
-    this.risultato = dati;
-    this.cdr.detectChanges();
-  },
-  error: (err) => {
-    console.error("Errore dal backend:", err);
-    this.errore = err.error?.detail || 'Errore durante la comunicazione con il server.';
-    this.cdr.detectChanges();
+    this.loading.set(true);
+    this.service.get('sunpark', value()).pipe(
+      takeUntilDestroyed(this.destryRef),
+      catchError(err => {
+        this.errore.set(err.error?.detail || 'Errore durante la comunicazione con il server.');
+        throw err;
+      }),
+      finalize(() => this.loading.set(false))
+    ).subscribe(res => {
+      this.risultato.set(res);
+      this.errore.set(undefined);
+    });
   }
-})
-}
 
-scaricaPDF() {
-  if (!this.risultato) return;
-  
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  pdf.setFontSize(22);
-  pdf.text("Report di Produzione SunPark", 20, 20);
-  pdf.setFontSize(14);
-  pdf.text(`Comune: ${this.risultato.input.comune}`, 20, 40);
-  pdf.text(`Potenza: ${this.risultato.input.potenza} kWp`, 20, 50);
-  pdf.setFontSize(16);
-  pdf.setFont("helvetica", "bold");
-  pdf.text(`Produzione stimata: ${this.risultato.risultato.produzione_annuale_kwp} kWh/anno`, 20, 70);
-  pdf.setFontSize(10);
-  pdf.setFont("helvetica", "normal");
-  pdf.text(this.risultato.risultato.messaggio, 20, 80);
-  pdf.save(`Report_SunPark_${this.risultato.input.comune}.pdf`);
-}
+  protected scaricaPDF() {
+    if (!this.risultato()) return;
+    const { input, risultato } = this.risultato();
+    
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    pdf.setFontSize(22);
+    pdf.text("Report di Produzione Impianto Fotovoltaico", 20, 20);
+    pdf.setFontSize(14);
+    pdf.text(`Comune: ${input.comune}`, 20, 40);
+    pdf.text(`Potenza: ${input.potenza} kWp`, 20, 50);
+    pdf.setFontSize(16);
+    pdf.setFont("helvetica", "bold");
+    pdf.text(`Produzione stimata: ${risultato.produzione_annuale_kwp} kWh/anno`, 20, 70);
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(risultato.messaggio, 20, 80);
+    pdf.save(`Report_Efficienza_${input.comune}.pdf`);
+  }
 }

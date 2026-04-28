@@ -8,7 +8,8 @@ import uvicorn
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200"],
+    allow_origins=["http://localhost:4200",
+                    "http://localhost"],
     allow_credentials = True,
     allow_methods = ['*'],
     allow_headers = ['*']
@@ -32,7 +33,7 @@ def show_data(potenza: float, comune: str):
         raise HTTPException(status_code = 404, detail = str(e))
 
 if __name__ == '__main__':
-    uvicorn.run('__main__')
+    uvicorn.run('__main__:app')
     
     
 
