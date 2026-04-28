@@ -79,7 +79,7 @@ export class App {
     pdf.text(`Potenza: ${input.potenza} kWp`, 20, 50);
     pdf.setFontSize(16);
     pdf.setFont("helvetica", "bold");
-    pdf.text(`Produzione stimata: ${risultato.produzione_annuale_kwp} kWh/anno`, 20, 70);
+    pdf.text(`Produzione stimata: ${risultato.produzione_annuale_kwh} kWh/anno`, 20, 70);
     pdf.setFontSize(10);
     pdf.setFont("helvetica", "normal");
     pdf.text(risultato.messaggio, 20, 80);

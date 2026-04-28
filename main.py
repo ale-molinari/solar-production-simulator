@@ -25,7 +25,7 @@ def show_data(potenza: float, comune: str):
                 "comune" : comune.strip().capitalize()
             },
             "risultato" : {
-                "produzione_annuale_kwp" : production,
+                "produzione_annuale_kwh" : production,
                 "messaggio" : f"stima basata su irraggiamento medio {comune.strip().capitalize()}"
             }
         }
