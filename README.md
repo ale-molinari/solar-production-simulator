@@ -39,7 +39,7 @@ Il backend integra nativamente la documentazione delle interfacce. È possibile 
 
 La stima della produzione annuale (E) segue la metodologia standard di settore:
 
-E = P _ GHI _ PR
+E = P * GHI * PR
 
 dove:
 
